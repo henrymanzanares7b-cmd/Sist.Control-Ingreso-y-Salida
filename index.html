@@ -1,11 +1,1212 @@
-<h1 github >
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ControlEmpleados — Sistema de Control de Acceso</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js"></script>
+<style>
+  /* (Mantén todos los estilos del archivo original, no los cambio) */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root { --navy: #1a2942; --navy-light: #243755; --navy-subtle: #EEF2F8; --green: #1D9E75; --green-bg: #E1F5EE; --green-text: #085041; --amber: #BA7517; --amber-bg: #FAEEDA; --amber-text: #633806; --red: #D85A30; --red-bg: #FCEBEB; --red-text: #791F1F; --blue: #185FA5; --blue-bg: #E6F1FB; --border: #E0E4EA; --border-light: #F0F3F7; --text: #1C2533; --text-2: #5A6478; --text-3: #8B95A5; --bg: #F5F7FA; --white: #FFFFFF; --radius: 10px; --radius-sm: 6px; --shadow: 0 1px 4px rgba(0,0,0,.08), 0 0 0 0.5px rgba(0,0,0,.06); --shadow-lg: 0 8px 32px rgba(0,0,0,.12); }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; font-size: 14px; line-height: 1.5; }
+  .app { display: flex; flex-direction: column; min-height: 100vh; }
+  .topbar { background: var(--navy); color: #fff; padding: 0 20px; display: flex; align-items: center; gap: 20px; height: 52px; position: sticky; top: 0; z-index: 100; }
+  .topbar .logo { font-weight: 600; font-size: 15px; letter-spacing: .02em; white-space: nowrap; }
+  .topbar-nav { display: flex; gap: 2px; flex: 1; }
+  .topbar-nav button { background: none; border: none; color: rgba(255,255,255,.7); font-size: 13px; padding: 6px 12px; border-radius: var(--radius-sm); cursor: pointer; transition: background .15s, color .15s; }
+  .topbar-nav button:hover { background: rgba(255,255,255,.1); color: #fff; }
+  .topbar-nav button.active { background: rgba(255,255,255,.15); color: #fff; }
+  .topbar-right { font-size: 12px; opacity: .7; white-space: nowrap; }
+  .main { display: flex; flex: 1; }
+  .sidebar { width: 200px; min-height: calc(100vh - 52px); background: var(--white); border-right: 1px solid var(--border); padding: 12px 0; flex-shrink: 0; position: sticky; top: 52px; }
+  .sidebar-item { display: flex; align-items: center; gap: 10px; padding: 9px 16px; font-size: 13px; color: var(--text-2); cursor: pointer; border-right: 3px solid transparent; transition: all .15s; }
+  .sidebar-item:hover { background: var(--bg); color: var(--text); }
+  .sidebar-item.active { background: var(--navy-subtle); color: var(--navy); border-right-color: var(--navy); font-weight: 500; }
+  .sidebar-item .icon { font-size: 16px; width: 20px; text-align: center; }
+  .content { flex: 1; padding: 24px; max-width: 1100px; }
+  .page { display: none; }
+  .page.active { display: block; }
+  .card { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); }
+  .page-hd { font-size: 18px; font-weight: 600; margin-bottom: 20px; color: var(--text); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .section-hd { font-size: 13px; font-weight: 600; color: var(--text-2); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 12px; }
+  .stat-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; margin-bottom: 20px; }
+  .stat-card { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); }
+  .stat-label { font-size: 12px; color: var(--text-3); margin-bottom: 6px; font-weight: 500; }
+  .stat-val { font-size: 28px; font-weight: 600; line-height: 1; }
+  .stat-val.green { color: var(--green); }
+  .stat-val.red { color: var(--red); }
+  .stat-val.amber { color: var(--amber); }
+  .stat-sub { font-size: 11px; color: var(--text-3); margin-top: 4px; }
+  .tbl-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; padding: 8px 12px; color: var(--text-2); border-bottom: 1px solid var(--border); font-weight: 600; font-size: 12px; white-space: nowrap; }
+  td { padding: 10px 12px; border-bottom: 1px solid var(--border-light); color: var(--text); vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--bg); }
+  .badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+  .badge.ok { background: var(--green-bg); color: var(--green-text); }
+  .badge.late { background: var(--amber-bg); color: var(--amber-text); }
+  .badge.absent { background: var(--red-bg); color: var(--red-text); }
+  .badge.working { background: var(--blue-bg); color: var(--blue); }
+  .btn { display: inline-flex; align-items: center; gap: 6px; border: none; border-radius: var(--radius-sm); padding: 8px 16px; font-size: 13px; font-weight: 500; cursor: pointer; transition: all .15s; }
+  .btn-pri { background: var(--navy); color: #fff; }
+  .btn-pri:hover { background: var(--navy-light); }
+  .btn-sec { background: var(--white); color: var(--text); border: 1px solid var(--border); }
+  .btn-sec:hover { background: var(--bg); }
+  .btn-danger { background: var(--red-bg); color: var(--red-text); border: 1px solid #F5C5C5; }
+  .btn-danger:hover { background: #f8d5d5; }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+  .btn-success { background: var(--green-bg); color: var(--green-text); border: 1px solid #AADFC8; }
+  .inp { width: 100%; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px 12px; font-size: 13px; background: var(--white); color: var(--text); transition: border-color .15s; outline: none; }
+  .inp:focus { border-color: var(--navy); box-shadow: 0 0 0 3px rgba(26,41,66,.08); }
+  .inp-label { font-size: 12px; font-weight: 500; color: var(--text-2); margin-bottom: 5px; display: block; }
+  .form-row { margin-bottom: 14px; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .avatar { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; flex-shrink: 0; }
+  .tabs { display: flex; border-bottom: 1px solid var(--border); margin-bottom: 20px; gap: 0; }
+  .tab { padding: 10px 16px; font-size: 13px; color: var(--text-2); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; font-weight: 500; transition: all .15s; }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--navy); border-bottom-color: var(--navy); }
+  #toast-area { position: fixed; bottom: 24px; right: 24px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; }
+  .toast { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 16px; box-shadow: var(--shadow-lg); min-width: 280px; font-size: 13px; display: flex; align-items: flex-start; gap: 10px; animation: slideIn .3s ease; }
+  .toast.success { border-left: 4px solid var(--green); }
+  .toast.error { border-left: 4px solid var(--red); }
+  .toast.warn { border-left: 4px solid var(--amber); }
+  @keyframes slideIn { from { transform: translateX(100px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+  .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 500; align-items: center; justify-content: center; }
+  .modal-bg.open { display: flex; }
+  .modal { background: var(--white); border-radius: var(--radius); padding: 24px; min-width: 360px; max-width: 520px; width: 100%; box-shadow: var(--shadow-lg); max-height: 90vh; overflow-y: auto; }
+  .modal-hd { font-size: 16px; font-weight: 600; margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between; }
+  .modal-close { background: none; border: none; font-size: 20px; cursor: pointer; color: var(--text-3); }
+  .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 20px; }
+  .kiosk-wrap { max-width: 420px; margin: 0 auto; }
+  .kiosk-card { background: var(--white); border-radius: var(--radius); box-shadow: var(--shadow-lg); overflow: hidden; }
+  .kiosk-topbar { background: var(--navy); color: #fff; padding: 16px; text-align: center; }
+  .kiosk-topbar .logo { font-size: 16px; font-weight: 600; }
+  .kiosk-topbar .clock { font-size: 32px; font-weight: 300; letter-spacing: .05em; margin-top: 4px; }
+  .kiosk-topbar .date { font-size: 12px; opacity: .7; margin-top: 2px; }
+  .kiosk-body { padding: 24px; }
+  .qr-area { border: 2px dashed var(--border); border-radius: var(--radius); display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 200px; margin-bottom: 16px; overflow: hidden; position: relative; background: var(--bg); }
+  #qr-video { width: 100%; max-height: 220px; object-fit: cover; display: none; }
+  .qr-overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+  .qr-scanner-frame { width: 140px; height: 140px; border: 3px solid var(--navy); border-radius: 12px; box-shadow: 0 0 0 2000px rgba(0,0,0,.3); }
+  .qr-placeholder { text-align: center; padding: 20px; color: var(--text-3); }
+  .qr-placeholder .qr-icon { font-size: 48px; margin-bottom: 8px; }
+  .kiosk-result { border-radius: var(--radius); padding: 14px 16px; margin-top: 16px; display: none; }
+  .kiosk-result.ok { background: var(--green-bg); border: 1px solid #AADFC8; }
+  .kiosk-result.error { background: var(--red-bg); border: 1px solid #F5C5C5; }
+  .kiosk-result.warn { background: var(--amber-bg); border: 1px solid #E8C97D; }
+  .kiosk-result-name { font-size: 15px; font-weight: 600; }
+  .kiosk-result-detail { font-size: 12px; margin-top: 2px; opacity: .8; }
+  .method-badge { display: inline-flex; align-items: center; gap: 4px; background: var(--navy-subtle); color: var(--navy); border-radius: 20px; font-size: 11px; font-weight: 600; padding: 2px 8px; }
+  .or-sep { display: flex; align-items: center; gap: 10px; margin: 14px 0; color: var(--text-3); font-size: 12px; }
+  .or-sep::before, .or-sep::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+  .filter-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
+  .filter-row .inp { margin: 0; }
+  .emp-list { display: flex; flex-direction: column; gap: 0; }
+  .emp-item { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border-light); }
+  .emp-item:last-child { border-bottom: none; }
+  .emp-info { flex: 1; min-width: 0; }
+  .emp-name { font-weight: 500; font-size: 14px; }
+  .emp-meta { font-size: 12px; color: var(--text-2); margin-top: 1px; }
+  .emp-actions { display: flex; gap: 6px; }
+  .qr-code-display { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px; }
+  #qr-img { border: 1px solid var(--border); border-radius: var(--radius-sm); max-width: 200px; }
+  .report-summary { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; margin-bottom: 20px; }
+  .perm-item { display: flex; align-items: flex-start; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border-light); }
+  .perm-item:last-child { border-bottom: none; }
+  .perm-info { flex: 1; }
+  .perm-name { font-weight: 500; font-size: 13px; }
+  .perm-detail { font-size: 12px; color: var(--text-2); margin-top: 2px; }
+  .perm-reason { font-size: 12px; color: var(--text-3); margin-top: 4px; font-style: italic; }
+  @media (max-width: 768px) {
+    .stat-grid { grid-template-columns: repeat(2,1fr); }
+    .sidebar { display: none; }
+    .form-grid { grid-template-columns: 1fr; }
+    .topbar-nav { display: none; }
+  }
+  .flex { display: flex; }
+  .items-center { align-items: center; }
+  .gap-8 { gap: 8px; }
+  .gap-12 { gap: 12px; }
+  .mt-12 { margin-top: 12px; }
+  .mt-16 { margin-top: 16px; }
+  .mb-16 { margin-bottom: 16px; }
+  .text-sm { font-size: 12px; color: var(--text-2); }
+  .w-full { width: 100%; }
+  .text-center { text-align: center; }
+  select.inp { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%235A6478' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; padding-right: 28px; }
+  .empty-state { text-align: center; padding: 40px 20px; color: var(--text-3); }
+  .empty-state .empty-icon { font-size: 40px; margin-bottom: 8px; }
+  .no-break { white-space: nowrap; }
+  .tag { display: inline-block; background: var(--navy-subtle); color: var(--navy); border-radius: var(--radius-sm); padding: 2px 8px; font-size: 11px; font-weight: 500; }
+  .qr-code-display img { width: 200px; height: auto; }
+</style>
+</head>
+<body>
+<div id="toast-area"></div>
 
-    <a href="https://github.com">GitHub</a>
-</h1>
-<p>
-    GitHub is a 
-    <a href="https://github.com">platform</a> for version control and collaboration.
-</p>
-<p>
-    It allows you to host and review code, manage projects, and build software alongside millions of developers.
-</p>
+<!-- ==================== MODAL: EMPLEADO ==================== -->
+<div class="modal-bg" id="modal-emp">
+  <div class="modal">
+    <div class="modal-hd">
+      <span id="modal-emp-title">Nuevo empleado</span>
+      <button class="modal-close" onclick="closeModal('modal-emp')">✕</button>
+    </div>
+    <div class="form-grid">
+      <div class="form-row">
+        <label class="inp-label">Nombre completo *</label>
+        <input class="inp" id="e-nombre" placeholder="Ej. Carlos Mejía"/>
+      </div>
+      <div class="form-row">
+        <label class="inp-label">Código de empleado *</label>
+        <input class="inp" id="e-codigo" placeholder="Ej. EMP-0042"/>
+      </div>
+      <div class="form-row">
+        <label class="inp-label">PIN (4–6 dígitos) *</label>
+        <input class="inp" id="e-pin" type="password" placeholder="PIN secreto" maxlength="6"/>
+      </div>
+      <div class="form-row">
+        <label class="inp-label">Departamento</label>
+        <select class="inp" id="e-dept">
+          <option>Producción</option><option>Administración</option><option>Ventas</option>
+          <option>Bodega</option><option>RRHH</option><option>TI</option><option>Finanzas</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label class="inp-label">Tipo</label>
+        <select class="inp" id="e-tipo">
+          <option>Operativo</option><option>Administrativo</option><option>Ejecutivo</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label class="inp-label">Turno</label>
+        <select class="inp" id="e-turno">
+          <option value="08:00">Diurno (08:00)</option>
+          <option value="06:00">Madrugada (06:00)</option>
+          <option value="14:00">Vespertino (14:00)</option>
+          <option value="22:00">Nocturno (22:00)</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label class="inp-label">Estado</label>
+        <select class="inp" id="e-estado">
+          <option value="activo">Activo</option>
+          <option value="inactivo">Inactivo</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-sec" onclick="closeModal('modal-emp')">Cancelar</button>
+      <button class="btn btn-pri" onclick="saveEmployee()">💾 Guardar empleado</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL: VER QR ==================== -->
+<div class="modal-bg" id="modal-qr">
+  <div class="modal" style="max-width:320px; text-align:center;">
+    <div class="modal-hd">
+      <span id="modal-qr-title">Código QR</span>
+      <button class="modal-close" onclick="closeModal('modal-qr')">✕</button>
+    </div>
+    <div class="qr-code-display">
+      <img id="qr-img" src="" alt="QR" />
+      <div id="modal-qr-name" style="font-weight:600;"></div>
+      <div id="modal-qr-code" style="font-size:12px; color:var(--text-2);"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-pri" onclick="downloadQR()">⬇ Descargar QR</button>
+      <button class="btn btn-sec" onclick="closeModal('modal-qr')">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL: PERMISO ==================== -->
+<div class="modal-bg" id="modal-perm">
+  <div class="modal">
+    <div class="modal-hd">
+      <span>Solicitar permiso</span>
+      <button class="modal-close" onclick="closeModal('modal-perm')">✕</button>
+    </div>
+    <div class="form-row">
+      <label class="inp-label">Empleado</label>
+      <select class="inp" id="p-emp"></select>
+    </div>
+    <div class="form-grid">
+      <div class="form-row">
+        <label class="inp-label">Fecha inicio</label>
+        <input class="inp" id="p-inicio" type="date"/>
+      </div>
+      <div class="form-row">
+        <label class="inp-label">Fecha fin</label>
+        <input class="inp" id="p-fin" type="date"/>
+      </div>
+    </div>
+    <div class="form-row">
+      <label class="inp-label">Tipo de permiso</label>
+      <select class="inp" id="p-tipo">
+        <option>Vacaciones</option><option>Enfermedad</option><option>Permiso personal</option>
+        <option>Maternidad/Paternidad</option><option>Duelo</option><option>Otro</option>
+      </select>
+    </div>
+    <div class="form-row">
+      <label class="inp-label">Motivo / observación</label>
+      <textarea class="inp" id="p-motivo" rows="3" placeholder="Descripción opcional..."></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-sec" onclick="closeModal('modal-perm')">Cancelar</button>
+      <button class="btn btn-pri" onclick="savePermission()">✔ Registrar permiso</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== APP ==================== -->
+<div class="app">
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="logo">🏢 ControlEmpleados</div>
+    <div class="topbar-nav">
+      <button onclick="showPage('dashboard')" id="tnav-dashboard" class="active">Dashboard</button>
+      <button onclick="showPage('marcaje')" id="tnav-marcaje">Marcaje</button>
+      <button onclick="showPage('empleados')" id="tnav-empleados">Empleados</button>
+      <button onclick="showPage('reportes')" id="tnav-reportes">Reportes</button>
+      <button onclick="showPage('permisos')" id="tnav-permisos">Permisos</button>
+    </div>
+    <div class="topbar-right" id="topbar-clock">Admin: Sistema</div>
+  </div>
+
+  <div class="main">
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+      <div class="sidebar-item active" onclick="showPage('dashboard')" id="snav-dashboard"><span class="icon">📊</span> Inicio</div>
+      <div class="sidebar-item" onclick="showPage('marcaje')" id="snav-marcaje"><span class="icon">📷</span> Marcaje</div>
+      <div class="sidebar-item" onclick="showPage('empleados')" id="snav-empleados"><span class="icon">👥</span> Empleados</div>
+      <div class="sidebar-item" onclick="showPage('reportes')" id="snav-reportes"><span class="icon">📈</span> Reportes</div>
+      <div class="sidebar-item" onclick="showPage('permisos')" id="snav-permisos"><span class="icon">📋</span> Permisos</div>
+    </div>
+
+    <!-- CONTENT -->
+    <div class="content">
+
+      <!-- ====== DASHBOARD ====== -->
+      <div class="page active" id="page-dashboard">
+        <div class="page-hd">
+          <span>Resumen del día</span>
+          <span class="text-sm" id="dash-date"></span>
+        </div>
+        <div class="stat-grid">
+          <div class="stat-card"><div class="stat-label">Total empleados</div><div class="stat-val" id="s-total">0</div><div class="stat-sub">registrados en el sistema</div></div>
+          <div class="stat-card"><div class="stat-label">Presentes hoy</div><div class="stat-val green" id="s-present">0</div><div class="stat-sub">con ingreso confirmado</div></div>
+          <div class="stat-card"><div class="stat-label">Tardanzas</div><div class="stat-val amber" id="s-late">0</div><div class="stat-sub">más de 10 min tarde</div></div>
+          <div class="stat-card"><div class="stat-label">Ausentes</div><div class="stat-val red" id="s-absent">0</div><div class="stat-sub">sin marcaje hoy</div></div>
+        </div>
+        <div class="card">
+          <div class="section-hd">Últimos registros de ingreso / salida</div>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>Empleado</th><th>Departamento</th><th>Hora</th><th>Tipo</th><th>Método</th><th>Estado</th></tr></thead>
+              <tbody id="dash-logs"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ====== MARCAJE ====== -->
+      <div class="page" id="page-marcaje">
+        <div class="kiosk-wrap">
+          <div class="page-hd" style="justify-content:center; text-align:center; flex-direction:column; gap:4px;">
+            <span>Terminal de Marcaje</span>
+            <span class="text-sm">Kiosco de ingreso y salida</span>
+          </div>
+          <div class="kiosk-card">
+            <div class="kiosk-topbar">
+              <div class="logo">🏢 Control de Acceso</div>
+              <div class="clock" id="kiosk-clock">00:00:00</div>
+              <div class="date" id="kiosk-date"></div>
+            </div>
+            <div class="kiosk-body">
+              <!-- QR AREA -->
+              <div class="qr-area" id="qr-area">
+                <video id="qr-video" autoplay playsinline muted></video>
+                <div class="qr-overlay"><div class="qr-scanner-frame" id="qr-frame" style="display:none;"></div></div>
+                <div class="qr-placeholder" id="qr-placeholder">
+                  <div class="qr-icon">📷</div>
+                  <div style="font-size:14px; font-weight:500; margin-bottom:4px;">Escáner QR</div>
+                  <div style="font-size:12px;">Presiona el botón para activar la cámara</div>
+                </div>
+              </div>
+              <div style="display:flex; gap:8px; margin-bottom:4px;">
+                <button class="btn btn-sec w-full" id="btn-scan-qr" onclick="toggleQRScanner()">📷 Activar cámara QR</button>
+              </div>
+
+              <div class="or-sep">o ingresa tu código</div>
+
+              <!-- PIN / CÓDIGO -->
+              <div class="form-row">
+                <input class="inp" id="kiosk-code" placeholder="Código de empleado (EMP-XXXX) o PIN" style="text-align:center; font-size:16px; letter-spacing:.05em;"
+                  onkeydown="if(event.key==='Enter') registrarPorCodigo()" autocomplete="off"/>
+              </div>
+              <div style="display:flex; gap:8px;">
+                <button class="btn btn-pri w-full" onclick="registrarPorCodigo('entrada')">🟢 Registrar ingreso</button>
+                <button class="btn btn-sec w-full" onclick="registrarPorCodigo('salida')">🔴 Registrar salida</button>
+              </div>
+
+              <!-- RESULT -->
+              <div class="kiosk-result" id="kiosk-result">
+                <div class="kiosk-result-name" id="kiosk-result-name"></div>
+                <div class="kiosk-result-detail" id="kiosk-result-detail"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Recent entries mini list -->
+          <div class="card mt-12">
+            <div class="section-hd">Últimos marcajes</div>
+            <div id="kiosk-recent-list" style="font-size:13px;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ====== EMPLEADOS ====== -->
+      <div class="page" id="page-empleados">
+        <div class="page-hd">
+          <span>Directorio de empleados <span id="emp-count" class="tag"></span></span>
+          <button class="btn btn-pri" onclick="openNewEmployee()">➕ Nuevo empleado</button>
+        </div>
+        <div class="filter-row">
+          <input class="inp" id="emp-search" placeholder="Buscar por nombre, código o departamento..." oninput="renderEmployees()" style="flex:1; min-width:200px;"/>
+          <select class="inp" id="emp-filter-tipo" onchange="renderEmployees()" style="width:150px;">
+            <option value="">Todos los tipos</option>
+            <option>Operativo</option><option>Administrativo</option><option>Ejecutivo</option>
+          </select>
+          <select class="inp" id="emp-filter-estado" onchange="renderEmployees()" style="width:130px;">
+            <option value="">Todos</option>
+            <option value="activo">Activos</option>
+            <option value="inactivo">Inactivos</option>
+          </select>
+        </div>
+        <div class="card">
+          <div class="emp-list" id="emp-list"></div>
+        </div>
+      </div>
+
+      <!-- ====== REPORTES ====== -->
+      <div class="page" id="page-reportes">
+        <div class="page-hd">Reportes de asistencia</div>
+        <div class="tabs">
+          <div class="tab active" onclick="switchReportTab('diario', this)">Diario</div>
+          <div class="tab" onclick="switchReportTab('mensual', this)">Mensual</div>
+          <div class="tab" onclick="switchReportTab('empleado', this)">Por empleado</div>
+          <div class="tab" onclick="switchReportTab('tardanzas', this)">Tardanzas</div>
+        </div>
+
+        <!-- DIARIO -->
+        <div id="rtab-diario">
+          <div class="filter-row mb-16">
+            <input class="inp" type="date" id="rep-fecha" style="width:160px;" onchange="renderReportDiario()"/>
+            <select class="inp" id="rep-dept" onchange="renderReportDiario()" style="width:180px;">
+              <option value="">Todos los departamentos</option>
+              <option>Producción</option><option>Administración</option><option>Ventas</option>
+              <option>Bodega</option><option>RRHH</option><option>TI</option><option>Finanzas</option>
+            </select>
+            <button class="btn btn-sec" onclick="exportCSV()">⬇ Exportar CSV</button>
+          </div>
+          <div class="report-summary">
+            <div class="stat-card"><div class="stat-label">Puntuales</div><div class="stat-val green" id="rep-puntuales">—</div></div>
+            <div class="stat-card"><div class="stat-label">Tardanzas</div><div class="stat-val amber" id="rep-tardanzas">—</div></div>
+            <div class="stat-card"><div class="stat-label">Ausentes</div><div class="stat-val red" id="rep-ausentes">—</div></div>
+          </div>
+          <div class="card">
+            <div class="tbl-wrap"><table>
+              <thead><tr><th>Código</th><th>Empleado</th><th>Departamento</th><th>Ingreso</th><th>Salida</th><th>Horas</th><th>Estado</th></tr></thead>
+              <tbody id="rep-tbody"></tbody>
+            </table></div>
+          </div>
+        </div>
+
+        <!-- MENSUAL -->
+        <div id="rtab-mensual" style="display:none;">
+          <div class="filter-row mb-16">
+            <input class="inp" type="month" id="rep-mes" style="width:160px;" onchange="renderReportMensual()"/>
+          </div>
+          <div class="card">
+            <div class="tbl-wrap"><table>
+              <thead><tr><th>Empleado</th><th>Departamento</th><th>Días trabajados</th><th>Tardanzas</th><th>Ausencias</th><th>Horas totales</th></tr></thead>
+              <tbody id="rep-mensual-tbody"></tbody>
+            </table></div>
+          </div>
+        </div>
+
+        <!-- POR EMPLEADO -->
+        <div id="rtab-empleado" style="display:none;">
+          <div class="filter-row mb-16">
+            <select class="inp" id="rep-emp-sel" onchange="renderReportEmpleado()" style="width:220px;"></select>
+            <input class="inp" type="month" id="rep-emp-mes" style="width:160px;" onchange="renderReportEmpleado()"/>
+          </div>
+          <div class="card">
+            <div class="tbl-wrap"><table>
+              <thead><tr><th>Fecha</th><th>Ingreso</th><th>Salida</th><th>Horas</th><th>Estado</th></tr></thead>
+              <tbody id="rep-emp-tbody"></tbody>
+            </table></div>
+          </div>
+        </div>
+
+        <!-- TARDANZAS -->
+        <div id="rtab-tardanzas" style="display:none;">
+          <div class="filter-row mb-16">
+            <input class="inp" type="month" id="rep-tard-mes" style="width:160px;" onchange="renderReportTardanzas()"/>
+          </div>
+          <div class="card">
+            <div class="tbl-wrap"><table>
+              <thead><tr><th>Empleado</th><th>Departamento</th><th>Fecha</th><th>Hora ingreso</th><th>Minutos tarde</th></tr></thead>
+              <tbody id="rep-tard-tbody"></tbody>
+            </table></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ====== PERMISOS ====== -->
+      <div class="page" id="page-permisos">
+        <div class="page-hd">
+          <span>Permisos y ausencias justificadas</span>
+          <button class="btn btn-pri" onclick="openPermModal()">➕ Nuevo permiso</button>
+        </div>
+        <div class="card">
+          <div id="perm-list"></div>
+        </div>
+      </div>
+
+    </div><!-- /content -->
+  </div><!-- /main -->
+</div><!-- /app -->
+
+<script>
+// =====================================================
+// CONFIGURACIÓN
+// =====================================================
+const API_BASE = 'http://localhost:3000/api'; // Cambia si tu backend corre en otro puerto
+
+// Variables globales
+let editingEmpId = null;
+let employees = [];
+let attendance = [];
+let permissions = [];
+const todayStr = new Date().toISOString().split('T')[0];
+let currentQRCodigo = null;
+
+// =====================================================
+// UTILIDADES
+// =====================================================
+function fmt2(n) { return String(n).padStart(2,'0'); }
+function fmtTime(d) { return `${fmt2(d.getHours())}:${fmt2(d.getMinutes())}`; }
+function fmtDate(d) { return d.toLocaleDateString('es-SV', {weekday:'long',year:'numeric',month:'long',day:'numeric'}); }
+function avatarBg(name) {
+  const colors = [
+    ['#E6F1FB','#185FA5'],['#FAEEDA','#633806'],['#FBEAF0','#72243E'],
+    ['#E1F5EE','#085041'],['#F0EEFB','#4A2FA5'],['#FEF3E2','#7A4A05'],
+  ];
+  const i = name.charCodeAt(0) % colors.length;
+  return colors[i];
+}
+function initials(name) {
+  return name.split(' ').slice(0,2).map(w=>w[0]).join('').toUpperCase();
+}
+function minutesDiff(h1, h2) {
+  const [a,b] = h1.split(':').map(Number);
+  const [c,d] = h2.split(':').map(Number);
+  return (c*60+d) - (a*60+b);
+}
+function hoursDiff(h1, h2) {
+  const m = minutesDiff(h1,h2);
+  if(m <= 0) return '—';
+  const hh = Math.floor(m/60);
+  const mm = m%60;
+  return `${hh}h ${fmt2(mm)}m`;
+}
+function getEmployee(id) { return employees.find(e=>e.id===id); }
+function getEmpByCode(code) { return employees.find(e=>e.codigo.toLowerCase()===code.toLowerCase()); }
+function getEmpByPin(pin) { return employees.find(e=>e.pin===pin); }
+
+function attendanceStatus(emp, fecha) {
+  const entries = attendance.filter(a=>a.empId===emp.id && a.fecha===fecha && a.tipo==='entrada');
+  if(!entries.length) {
+    const hasPerm = permissions.find(p=>p.empId===emp.id && p.inicio<=fecha && p.fin>=fecha && p.estado==='Aprobado');
+    if(hasPerm) return 'permiso';
+    return 'ausente';
+  }
+  const hora = entries[entries.length-1].hora;
+  const mins = minutesDiff(emp.turno, hora);
+  if(mins > 10) return 'tardanza';
+  if(mins < -60) return 'adelanto';
+  return 'puntual';
+}
+
+function badgeHtml(status) {
+  const map = {
+    puntual: ['ok','Puntual'], tardanza: ['late','Tardanza'], ausente: ['absent','Ausente'],
+    permiso: ['late','Con permiso'], 'en planta': ['working','En planta'], adelanto: ['ok','Adelanto']
+  };
+  const [cls, label] = map[status] || ['absent', status];
+  return `<span class="badge ${cls}">${label}</span>`;
+}
+
+// =====================================================
+// TOAST
+// =====================================================
+function toast(msg, type='success') {
+  const area = document.getElementById('toast-area');
+  const el = document.createElement('div');
+  const icon = type==='success'?'✅':type==='error'?'❌':'⚠️';
+  el.className = `toast ${type}`;
+  el.innerHTML = `<span>${icon}</span><span>${msg}</span>`;
+  area.appendChild(el);
+  setTimeout(()=>el.remove(), 4000);
+}
+
+// =====================================================
+// MODAL
+// =====================================================
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+// =====================================================
+// API HELPERS
+// =====================================================
+async function fetchData(url) {
+  const res = await fetch(`${API_BASE}${url}`);
+  if(!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+async function postData(url, data) {
+  const res = await fetch(`${API_BASE}${url}`, {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify(data)
+  });
+  if(!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+async function putData(url, data) {
+  const res = await fetch(`${API_BASE}${url}`, {
+    method: 'PUT',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify(data)
+  });
+  if(!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+async function deleteData(url) {
+  const res = await fetch(`${API_BASE}${url}`, { method: 'DELETE' });
+  if(!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+// =====================================================
+// CLOCK
+// =====================================================
+function updateClocks() {
+  const now = new Date();
+  const t = `${fmt2(now.getHours())}:${fmt2(now.getMinutes())}:${fmt2(now.getSeconds())}`;
+  document.getElementById('kiosk-clock').textContent = t;
+  document.getElementById('topbar-clock').textContent = `Admin: Sistema · ${t}`;
+  document.getElementById('kiosk-date').textContent = fmtDate(now);
+  document.getElementById('dash-date').textContent = fmtDate(now);
+}
+setInterval(updateClocks, 1000);
+updateClocks();
+
+// =====================================================
+// NAVIGATION
+// =====================================================
+const pages = ['dashboard','marcaje','empleados','reportes','permisos'];
+function showPage(name) {
+  pages.forEach(p => {
+    document.getElementById('page-'+p).classList.toggle('active', p===name);
+    const tn = document.getElementById('tnav-'+p);
+    const sn = document.getElementById('snav-'+p);
+    if(tn) tn.classList.toggle('active', p===name);
+    if(sn) sn.classList.toggle('active', p===name);
+  });
+  if(name==='dashboard') renderDashboard();
+  if(name==='empleados') renderEmployees();
+  if(name==='reportes') { initReportDefaults(); renderReportDiario(); }
+  if(name==='permisos') renderPermissions();
+  if(name==='marcaje') renderKioskRecent();
+  if(name!=='marcaje') stopQRScanner();
+}
+
+// =====================================================
+// DASHBOARD
+// =====================================================
+async function renderDashboard() {
+  try {
+    employees = await fetchData('/empleados');
+    attendance = await fetchData(`/asistencias?fecha=${todayStr}`);
+    permissions = await fetchData('/permisos');
+
+    const activeEmps = employees.filter(e=>e.estado==='activo');
+    const presentIds = [...new Set(
+      attendance.filter(a=>a.fecha===todayStr && a.tipo==='entrada').map(a=>a.empId)
+    )];
+    let lateCount = 0;
+    presentIds.forEach(id=>{
+      const emp = getEmployee(id);
+      if(emp && attendanceStatus(emp,todayStr)==='tardanza') lateCount++;
+    });
+    const absent = activeEmps.filter(e=>!presentIds.includes(e.id)).length;
+
+    document.getElementById('s-total').textContent = employees.length;
+    document.getElementById('s-present').textContent = presentIds.length;
+    document.getElementById('s-late').textContent = lateCount;
+    document.getElementById('s-absent').textContent = absent;
+
+    const logs = [...attendance].reverse().slice(0,20);
+    const tbody = document.getElementById('dash-logs');
+    if(!logs.length) { tbody.innerHTML = '<tr><td colspan="6" class="empty-state">Sin registros hoy</td></tr>'; return; }
+    tbody.innerHTML = logs.map(a=>{
+      const emp = getEmployee(a.empId);
+      if(!emp) return '';
+      const st = a.tipo==='entrada' ? attendanceStatus(emp,a.fecha) : 'puntual';
+      const [bg,fg] = avatarBg(emp.nombre);
+      return `<tr>
+        <td><div class="flex items-center gap-8">
+          <div class="avatar" style="background:${bg};color:${fg}">${initials(emp.nombre)}</div>
+          <span>${emp.nombre}</span>
+        </div></td>
+        <td>${emp.dept}</td>
+        <td class="no-break">${a.hora}</td>
+        <td>${a.tipo==='entrada'?'🟢 Ingreso':'🔴 Salida'}</td>
+        <td><span class="method-badge">${a.metodo}</span></td>
+        <td>${a.tipo==='entrada'?badgeHtml(st):badgeHtml('en planta')}</td>
+      </tr>`;
+    }).join('');
+  } catch(err) {
+    toast('Error cargando dashboard: '+err.message, 'error');
+  }
+}
+
+// =====================================================
+// KIOSK / MARCAJE
+// =====================================================
+async function registrarMarcaje(empId, metodo, tipoForce) {
+  const emp = getEmployee(empId);
+  if(!emp) { showKioskResult('error','Empleado no encontrado','Verifica tu código o PIN'); return; }
+  if(emp.estado==='inactivo') { showKioskResult('error','Acceso denegado',`${emp.nombre} está inactivo`); return; }
+
+  const now = new Date();
+  const hora = fmtTime(now);
+  const fecha = todayStr;
+
+  let tipo = tipoForce;
+  if(!tipo) {
+    const lastEntry = [...attendance].reverse().find(a=>a.empId===empId && a.fecha===fecha);
+    tipo = (!lastEntry || lastEntry.tipo==='salida') ? 'entrada' : 'salida';
+  }
+
+  // Duplicado en menos de 1 min
+  const recentSame = attendance.find(a=>a.empId===empId && a.fecha===fecha && a.tipo===tipo && minutesDiff(a.hora,hora)<2 && minutesDiff(a.hora,hora)>=-1);
+  if(recentSame) { showKioskResult('warn','Ya registrado',`${emp.nombre} ya registró ${tipo} a las ${recentSame.hora}`); return; }
+
+  try {
+    await postData('/asistencias', { empId, fecha, tipo, hora, metodo });
+    toast(`${emp.nombre}: ${tipo} registrada (${metodo})`, 'success');
+    // Recargar asistencias
+    attendance = await fetchData(`/asistencias?fecha=${todayStr}`);
+    const status = tipo==='entrada' ? attendanceStatus(emp,fecha) : null;
+    const icon = tipo==='entrada' ? '✅' : '👋';
+    const statusText = status==='tardanza' ? ` · Tardanza de ${minutesDiff(emp.turno,hora)} min` : status==='puntual'?' · Puntual':'';
+    showKioskResult('ok',`${icon} ${emp.nombre} — ${tipo==='entrada'?'Ingreso':'Salida'} registrado`,`${hora} · ${emp.dept}${statusText}`, metodo);
+    renderKioskRecent();
+    document.getElementById('kiosk-code').value = '';
+  } catch(err) {
+    toast('Error al registrar: '+err.message, 'error');
+  }
+}
+
+function registrarPorCodigo(tipoForce) {
+  const val = document.getElementById('kiosk-code').value.trim();
+  if(!val) { toast('Ingresa un código o PIN','warn'); return; }
+  let emp = getEmpByCode(val) || getEmpByPin(val);
+  if(!emp) { showKioskResult('error','No encontrado',`No existe empleado con código o PIN: "${val}"`); return; }
+  registrarMarcaje(emp.id, val.startsWith('EMP')?'Código':'PIN', tipoForce||null);
+}
+
+function showKioskResult(type, name, detail, metodo) {
+  const el = document.getElementById('kiosk-result');
+  el.className = `kiosk-result ${type}`;
+  el.style.display = 'block';
+  document.getElementById('kiosk-result-name').textContent = name;
+  document.getElementById('kiosk-result-detail').textContent = detail + (metodo?` · Método: ${metodo}`:'');
+  clearTimeout(el._timeout);
+  el._timeout = setTimeout(()=>{ el.style.display='none'; }, 6000);
+}
+
+function renderKioskRecent() {
+  const list = document.getElementById('kiosk-recent-list');
+  const recent = [...attendance].reverse().filter(a=>a.fecha===todayStr).slice(0,6);
+  if(!recent.length) { list.innerHTML = '<div class="empty-state" style="padding:16px;">Sin marcajes hoy</div>'; return; }
+  list.innerHTML = recent.map(a=>{
+    const emp = getEmployee(a.empId);
+    if(!emp) return '';
+    const [bg,fg] = avatarBg(emp.nombre);
+    return `<div class="flex items-center gap-8" style="padding:8px 0; border-bottom:1px solid var(--border-light);">
+      <div class="avatar" style="background:${bg};color:${fg};width:30px;height:30px;font-size:10px;">${initials(emp.nombre)}</div>
+      <div style="flex:1">
+        <div style="font-size:12px; font-weight:500;">${emp.nombre}</div>
+        <div style="font-size:11px; color:var(--text-3)">${emp.dept}</div>
+      </div>
+      <div style="font-size:12px; color:var(--text-2);">${a.tipo==='entrada'?'🟢':'🔴'} ${a.hora}</div>
+      <span class="method-badge" style="font-size:10px;">${a.metodo}</span>
+    </div>`;
+  }).join('');
+}
+
+// =====================================================
+// QR SCANNER
+// =====================================================
+let scanning = false;
+let scanStream = null;
+let scanInterval = null;
+
+function toggleQRScanner() {
+  if(scanning) { stopQRScanner(); }
+  else { startQRScanner(); }
+}
+
+async function startQRScanner() {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+    scanStream = stream;
+    const video = document.getElementById('qr-video');
+    video.srcObject = stream;
+    video.style.display = 'block';
+    document.getElementById('qr-placeholder').style.display = 'none';
+    document.getElementById('qr-frame').style.display = 'block';
+    document.getElementById('btn-scan-qr').textContent = '⏹ Detener cámara';
+    scanning = true;
+
+    video.onloadedmetadata = () => {
+      scanInterval = setInterval(() => scanQRFrame(video), 300);
+    };
+  } catch(e) {
+    toast('No se pudo acceder a la cámara. Usa el código o PIN.', 'warn');
+    console.error(e);
+  }
+}
+
+function stopQRScanner() {
+  if(scanStream) { scanStream.getTracks().forEach(t=>t.stop()); scanStream = null; }
+  if(scanInterval) { clearInterval(scanInterval); scanInterval = null; }
+  const video = document.getElementById('qr-video');
+  video.style.display = 'none';
+  video.srcObject = null;
+  document.getElementById('qr-placeholder').style.display = 'flex';
+  document.getElementById('qr-frame').style.display = 'none';
+  const btn = document.getElementById('btn-scan-qr');
+  if(btn) btn.textContent = '📷 Activar cámara QR';
+  scanning = false;
+}
+
+function scanQRFrame(video) {
+  if(!video.videoWidth) return;
+  const canvas = document.createElement('canvas');
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(video, 0, 0);
+  try {
+    const imageData = ctx.getImageData(0,0,canvas.width,canvas.height);
+    const code = window.jsQR ? jsQR(imageData.data, imageData.width, imageData.height) : null;
+    if(code && code.data) {
+      onQRDetected(code.data);
+    }
+  } catch(e) {}
+}
+
+let lastQRScan = 0;
+function onQRDetected(data) {
+  const now = Date.now();
+  if(now - lastQRScan < 3000) return;
+  lastQRScan = now;
+
+  let empCode = data.trim();
+  // Intentar parsear JSON
+  try { const j = JSON.parse(data); empCode = j.codigo || j.code || data; } catch(e) {}
+  const emp = getEmpByCode(empCode);
+  if(emp) {
+    document.getElementById('qr-frame').style.borderColor = 'var(--green)';
+    setTimeout(()=>{ document.getElementById('qr-frame').style.borderColor = 'var(--navy)'; },1000);
+    registrarMarcaje(emp.id, 'QR', null);
+  } else {
+    showKioskResult('error','QR no reconocido',`Código leído: "${empCode}"`);
+  }
+}
+
+// =====================================================
+// QR IMAGE (real)
+// =====================================================
+function showEmpQR(empId) {
+  const emp = getEmployee(empId);
+  if(!emp) return;
+  currentQRCodigo = emp.codigo;
+  document.getElementById('modal-qr-title').textContent = `QR de ${emp.nombre}`;
+  document.getElementById('modal-qr-name').textContent = emp.nombre;
+  document.getElementById('modal-qr-code').textContent = emp.codigo + ' · ' + emp.dept;
+  document.getElementById('qr-img').src = `${API_BASE}/qr/${emp.codigo}?t=${Date.now()}`;
+  openModal('modal-qr');
+}
+
+function downloadQR() {
+  const img = document.getElementById('qr-img');
+  if(!img.src) return;
+  const a = document.createElement('a');
+  a.href = img.src;
+  a.download = `qr_${currentQRCodigo}.png`;
+  a.click();
+  toast('QR descargado', 'success');
+}
+
+// =====================================================
+// EMPLEADOS
+// =====================================================
+async function renderEmployees() {
+  try {
+    employees = await fetchData('/empleados');
+    const search = document.getElementById('emp-search').value.toLowerCase();
+    const tipo = document.getElementById('emp-filter-tipo').value;
+    const estado = document.getElementById('emp-filter-estado').value;
+
+    let list = employees.filter(e=>{
+      const match = !search || e.nombre.toLowerCase().includes(search) || e.codigo.toLowerCase().includes(search) || e.dept.toLowerCase().includes(search);
+      const matchTipo = !tipo || e.tipo===tipo;
+      const matchEst = !estado || e.estado===estado;
+      return match && matchTipo && matchEst;
+    });
+
+    document.getElementById('emp-count').textContent = `${list.length} empleados`;
+    const container = document.getElementById('emp-list');
+    if(!list.length) {
+      container.innerHTML = '<div class="empty-state"><div class="empty-icon">👥</div>No se encontraron empleados</div>';
+      return;
+    }
+
+    container.innerHTML = list.map(e=>{
+      const [bg,fg] = avatarBg(e.nombre);
+      const st = attendanceStatus(e, todayStr);
+      const actBadge = e.estado==='activo'
+        ? '<span class="badge ok">Activo</span>'
+        : '<span class="badge absent">Inactivo</span>';
+      return `<div class="emp-item">
+        <div class="avatar" style="background:${bg};color:${fg}">${initials(e.nombre)}</div>
+        <div class="emp-info">
+          <div class="emp-name">${e.nombre}</div>
+          <div class="emp-meta">${e.codigo} · ${e.dept} · ${e.tipo} · Turno ${e.turno}</div>
+        </div>
+        ${actBadge}
+        ${badgeHtml(st)}
+        <div class="emp-actions">
+          <button class="btn btn-sec btn-sm" onclick="showEmpQR(${e.id})" title="Ver QR">📷</button>
+          <button class="btn btn-sec btn-sm" onclick="editEmployee(${e.id})" title="Editar">✏️</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteEmployee(${e.id})" title="Eliminar">🗑</button>
+        </div>
+      </div>`;
+    }).join('');
+  } catch(err) {
+    toast('Error cargando empleados: '+err.message, 'error');
+  }
+}
+
+function openNewEmployee() {
+  editingEmpId = null;
+  document.getElementById('modal-emp-title').textContent = 'Nuevo empleado';
+  ['e-nombre','e-codigo','e-pin'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('e-dept').value='Producción';
+  document.getElementById('e-tipo').value='Operativo';
+  document.getElementById('e-turno').value='08:00';
+  document.getElementById('e-estado').value='activo';
+  openModal('modal-emp');
+}
+
+function editEmployee(id) {
+  const e = getEmployee(id);
+  if(!e) return;
+  editingEmpId = id;
+  document.getElementById('modal-emp-title').textContent = 'Editar empleado';
+  document.getElementById('e-nombre').value = e.nombre;
+  document.getElementById('e-codigo').value = e.codigo;
+  document.getElementById('e-pin').value = e.pin;
+  document.getElementById('e-dept').value = e.dept;
+  document.getElementById('e-tipo').value = e.tipo;
+  document.getElementById('e-turno').value = e.turno;
+  document.getElementById('e-estado').value = e.estado;
+  openModal('modal-emp');
+}
+
+async function saveEmployee() {
+  const nombre = document.getElementById('e-nombre').value.trim();
+  const codigo = document.getElementById('e-codigo').value.trim();
+  const pin = document.getElementById('e-pin').value.trim();
+  if(!nombre || !codigo || !pin) { toast('Completa los campos obligatorios','warn'); return; }
+
+  const data = {
+    nombre,
+    codigo: codigo.toUpperCase(),
+    pin,
+    dept: document.getElementById('e-dept').value,
+    tipo: document.getElementById('e-tipo').value,
+    turno: document.getElementById('e-turno').value,
+    estado: document.getElementById('e-estado').value,
+  };
+
+  try {
+    if(editingEmpId) {
+      await putData(`/empleados/${editingEmpId}`, data);
+      toast(`${nombre} actualizado correctamente`,'success');
+    } else {
+      await postData('/empleados', data);
+      toast(`${nombre} agregado correctamente`,'success');
+    }
+    closeModal('modal-emp');
+    renderEmployees();
+  } catch(err) {
+    toast('Error: '+err.message, 'error');
+  }
+}
+
+async function deleteEmployee(id) {
+  const e = getEmployee(id);
+  if(!e) return;
+  if(!confirm(`¿Eliminar a ${e.nombre}? Esta acción no se puede deshacer.`)) return;
+  try {
+    await deleteData(`/empleados/${id}`);
+    toast(`${e.nombre} eliminado`,'warn');
+    renderEmployees();
+  } catch(err) {
+    toast('Error: '+err.message, 'error');
+  }
+}
+
+// =====================================================
+// REPORTES
+// =====================================================
+function initReportDefaults() {
+  if(!document.getElementById('rep-fecha').value) document.getElementById('rep-fecha').value = todayStr;
+  if(!document.getElementById('rep-mes').value) document.getElementById('rep-mes').value = todayStr.slice(0,7);
+  if(!document.getElementById('rep-emp-mes').value) document.getElementById('rep-emp-mes').value = todayStr.slice(0,7);
+  if(!document.getElementById('rep-tard-mes').value) document.getElementById('rep-tard-mes').value = todayStr.slice(0,7);
+
+  const sel = document.getElementById('rep-emp-sel');
+  sel.innerHTML = employees.map(e=>`<option value="${e.id}">${e.nombre} (${e.codigo})</option>`).join('');
+}
+
+function switchReportTab(tab, el) {
+  ['diario','mensual','empleado','tardanzas'].forEach(t=>{
+    document.getElementById('rtab-'+t).style.display = t===tab?'block':'none';
+  });
+  document.querySelectorAll('.tabs .tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  if(tab==='mensual') renderReportMensual();
+  if(tab==='empleado') renderReportEmpleado();
+  if(tab==='tardanzas') renderReportTardanzas();
+}
+
+function renderReportDiario() {
+  const fecha = document.getElementById('rep-fecha').value || todayStr;
+  const dept = document.getElementById('rep-dept').value;
+  const activeEmps = employees.filter(e=>e.estado==='activo' && (!dept || e.dept===dept));
+  let puntuales=0, tardanzas=0, ausentes=0;
+  const rows = activeEmps.map(emp=>{
+    const entradas = attendance.filter(a=>a.empId===emp.id && a.fecha===fecha && a.tipo==='entrada');
+    const salidas = attendance.filter(a=>a.empId===emp.id && a.fecha===fecha && a.tipo==='salida');
+    const entrada = entradas.length ? entradas[entradas.length-1].hora : '—';
+    const salida = salidas.length ? salidas[salidas.length-1].hora : '—';
+    const horas = (entrada!=='—'&&salida!=='—') ? hoursDiff(entrada,salida) : '—';
+    const st = attendanceStatus(emp,fecha);
+    if(st==='puntual'||st==='adelanto') puntuales++;
+    else if(st==='tardanza') tardanzas++;
+    else ausentes++;
+    const metodo = entradas.length ? entradas[entradas.length-1].metodo : '—';
+    return `<tr>
+      <td class="no-break">${emp.codigo}</td>
+      <td>${emp.nombre}</td>
+      <td>${emp.dept}</td>
+      <td>${entrada}${metodo!=='—'?` <span class="method-badge" style="font-size:10px;">${metodo}</span>`:''}</td>
+      <td>${salida}</td>
+      <td>${horas}</td>
+      <td>${badgeHtml(st)}</td>
+    </tr>`;
+  });
+  document.getElementById('rep-puntuales').textContent = puntuales;
+  document.getElementById('rep-tardanzas').textContent = tardanzas;
+  document.getElementById('rep-ausentes').textContent = ausentes;
+  document.getElementById('rep-tbody').innerHTML = rows.join('') || '<tr><td colspan="7" class="empty-state">Sin datos</td></tr>';
+}
+
+function renderReportMensual() {
+  const mes = document.getElementById('rep-mes').value || todayStr.slice(0,7);
+  const rows = employees.filter(e=>e.estado==='activo').map(emp=>{
+    const entradasMes = attendance.filter(a=>a.empId===emp.id && a.fecha.startsWith(mes) && a.tipo==='entrada');
+    const dias = [...new Set(entradasMes.map(a=>a.fecha))].length;
+    const tards = entradasMes.filter(a=>{
+      const mins = minutesDiff(emp.turno, a.hora);
+      return mins > 10;
+    }).length;
+    let totalMins = 0;
+    const fechas = [...new Set(entradasMes.map(a=>a.fecha))];
+    fechas.forEach(f=>{
+      const e = attendance.filter(a=>a.empId===emp.id&&a.fecha===f&&a.tipo==='entrada').slice(-1)[0];
+      const s = attendance.filter(a=>a.empId===emp.id&&a.fecha===f&&a.tipo==='salida').slice(-1)[0];
+      if(e&&s) totalMins += minutesDiff(e.hora,s.hora);
+    });
+    const hTotal = totalMins>0 ? `${Math.floor(totalMins/60)}h ${totalMins%60}m` : '—';
+    return `<tr><td>${emp.nombre}</td><td>${emp.dept}</td><td>${dias}</td><td>${tards}</td><td>—</td><td>${hTotal}</td></tr>`;
+  });
+  document.getElementById('rep-mensual-tbody').innerHTML = rows.join('') || '<tr><td colspan="6" class="empty-state">Sin datos</td></tr>';
+}
+
+function renderReportEmpleado() {
+  const empId = parseInt(document.getElementById('rep-emp-sel').value);
+  const mes = document.getElementById('rep-emp-mes').value || todayStr.slice(0,7);
+  const emp = getEmployee(empId);
+  if(!emp) return;
+  const fechas = [...new Set(attendance.filter(a=>a.empId===empId&&a.fecha.startsWith(mes)).map(a=>a.fecha))];
+  const rows = fechas.map(f=>{
+    const e = attendance.filter(a=>a.empId===empId&&a.fecha===f&&a.tipo==='entrada').slice(-1)[0];
+    const s = attendance.filter(a=>a.empId===empId&&a.fecha===f&&a.tipo==='salida').slice(-1)[0];
+    const st = attendanceStatus(emp,f);
+    return `<tr><td>${f}</td><td>${e?e.hora:'—'}</td><td>${s?s.hora:'—'}</td><td>${(e&&s)?hoursDiff(e.hora,s.hora):'—'}</td><td>${badgeHtml(st)}</td></tr>`;
+  });
+  document.getElementById('rep-emp-tbody').innerHTML = rows.join('') || '<tr><td colspan="5" class="empty-state">Sin datos para este período</td></tr>';
+}
+
+function renderReportTardanzas() {
+  const mes = document.getElementById('rep-tard-mes').value || todayStr.slice(0,7);
+  const rows = [];
+  attendance.filter(a=>a.tipo==='entrada'&&a.fecha.startsWith(mes)).forEach(a=>{
+    const emp = getEmployee(a.empId);
+    if(!emp) return;
+    const mins = minutesDiff(emp.turno, a.hora);
+    if(mins > 10) rows.push(`<tr><td>${emp.nombre}</td><td>${emp.dept}</td><td>${a.fecha}</td><td>${a.hora}</td><td><span class="badge late">${mins} min</span></td></tr>`);
+  });
+  document.getElementById('rep-tard-tbody').innerHTML = rows.join('') || '<tr><td colspan="5" class="empty-state">Sin tardanzas registradas</td></tr>';
+}
+
+function exportCSV() {
+  const fecha = document.getElementById('rep-fecha').value || todayStr;
+  const dept = document.getElementById('rep-dept').value;
+  const activeEmps = employees.filter(e=>e.estado==='activo' && (!dept||e.dept===dept));
+  let csv = 'Código,Nombre,Departamento,Ingreso,Salida,Horas,Estado\n';
+  activeEmps.forEach(emp=>{
+    const entradas = attendance.filter(a=>a.empId===emp.id&&a.fecha===fecha&&a.tipo==='entrada');
+    const salidas = attendance.filter(a=>a.empId===emp.id&&a.fecha===fecha&&a.tipo==='salida');
+    const entrada = entradas.length?entradas[entradas.length-1].hora:'—';
+    const salida = salidas.length?salidas[salidas.length-1].hora:'—';
+    const horas = (entrada!=='—'&&salida!=='—')?hoursDiff(entrada,salida):'—';
+    const st = attendanceStatus(emp,fecha);
+    csv += `${emp.codigo},"${emp.nombre}",${emp.dept},${entrada},${salida},${horas},${st}\n`;
+  });
+  const blob = new Blob([csv],{type:'text/csv'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `asistencia_${fecha}.csv`;
+  a.click();
+  toast('CSV exportado correctamente','success');
+}
+
+// =====================================================
+// PERMISOS
+// =====================================================
+function openPermModal() {
+  const sel = document.getElementById('p-emp');
+  sel.innerHTML = employees.map(e=>`<option value="${e.id}">${e.nombre} (${e.codigo})</option>`).join('');
+  document.getElementById('p-inicio').value = todayStr;
+  document.getElementById('p-fin').value = todayStr;
+  document.getElementById('p-motivo').value = '';
+  openModal('modal-perm');
+}
+
+async function savePermission() {
+  const empId = parseInt(document.getElementById('p-emp').value);
+  const inicio = document.getElementById('p-inicio').value;
+  const fin = document.getElementById('p-fin').value;
+  const tipo = document.getElementById('p-tipo').value;
+  const motivo = document.getElementById('p-motivo').value.trim();
+  if(!empId||!inicio||!fin) { toast('Completa los campos requeridos','warn'); return; }
+  if(fin<inicio) { toast('La fecha fin no puede ser antes del inicio','error'); return; }
+  try {
+    await postData('/permisos', { empId, inicio, fin, tipo, motivo, estado: 'Aprobado' });
+    toast('Permiso registrado correctamente','success');
+    closeModal('modal-perm');
+    renderPermissions();
+  } catch(err) {
+    toast('Error: '+err.message, 'error');
+  }
+}
+
+async function renderPermissions() {
+  try {
+    permissions = await fetchData('/permisos');
+    const container = document.getElementById('perm-list');
+    if(!permissions.length) {
+      container.innerHTML = '<div class="empty-state"><div class="empty-icon">📋</div>Sin permisos registrados</div>';
+      return;
+    }
+    container.innerHTML = `<div style="display:flex;flex-direction:column;">${permissions.map(p=>{
+      const emp = getEmployee(p.empId);
+      if(!emp) return '';
+      const [bg,fg] = avatarBg(emp.nombre);
+      const badge = p.estado==='Aprobado'
+        ? '<span class="badge ok">Aprobado</span>'
+        : '<span class="badge late">Pendiente</span>';
+      return `<div class="perm-item">
+        <div class="avatar" style="background:${bg};color:${fg}">${initials(emp.nombre)}</div>
+        <div class="perm-info">
+          <div class="perm-name">${emp.nombre} <span class="tag" style="font-size:10px;">${p.tipo}</span></div>
+          <div class="perm-detail">${emp.dept} · Del ${p.inicio} al ${p.fin}</div>
+          ${p.motivo?`<div class="perm-reason">"${p.motivo}"</div>`:''}
+        </div>
+        ${badge}
+        <button class="btn btn-danger btn-sm" onclick="deletePermission(${p.id})">🗑</button>
+      </div>`;
+    }).join('')}</div>`;
+  } catch(err) {
+    toast('Error cargando permisos: '+err.message, 'error');
+  }
+}
+
+async function deletePermission(id) {
+  if(!confirm('¿Eliminar este permiso?')) return;
+  try {
+    await deleteData(`/permisos/${id}`);
+    toast('Permiso eliminado','warn');
+    renderPermissions();
+  } catch(err) {
+    toast('Error: '+err.message, 'error');
+  }
+}
+
+// =====================================================
+// INIT
+// =====================================================
+document.addEventListener('DOMContentLoaded', () => {
+  // Cargar datos iniciales
+  renderDashboard();
+  // Configurar cierre de modales al hacer clic fuera
+  document.querySelectorAll('.modal-bg').forEach(bg=>{
+    bg.addEventListener('click', e=>{ if(e.target===bg) bg.classList.remove('open'); });
+  });
+  // Timer para refrescar asistencias cada 30s
+  setInterval(() => {
+    if(document.getElementById('page-dashboard').classList.contains('active')) {
+      renderDashboard();
+    }
+  }, 30000);
+});
+</script>
+</body>
+</html>
